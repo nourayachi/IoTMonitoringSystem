@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Monitoring — Plateforme de supervision</title>
+<style>
+:root {
+  --bg: #f0f2f5;
+  --surface: #ffffff;
+  --surface-2: #e8ebf0;
+  --border: #d5dae3;
+  --text: #15202b;
+  --muted: #5c6b7a;
+  --ok: #0d9f6e;
+  --ok-bg: #e0f7ef;
+  --crit: #e11d48;
+  --crit-bg: #fce8ec;
+  --off: #64748b;
+  --off-bg: #eef1f5;
+  --accent: #2563eb;
+  --accent-bg: #e8effe;
+  --temp: #ea580c;
+  --hum: #0891b2;
+  --cooling: #0891b2;
+  --maintenance: #d97706;
+  --security: #9333ea;
+  --shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 1px 2px rgba(15, 23, 42, .04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, .08);
+  --radius: 14px;
+  --header-h: 64px;
+}
+:root:not([data-theme="light"]) { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0f14;
+    --surface: #151a22;
+    --surface-2: #1c2330;
+    --border: #2a3444;
+    --text: #e8eef6;
+    --muted: #8b9aab;
+    --ok: #34d399;
+    --ok-bg: #0d2e22;
+    --crit: #fb7185;
+    --crit-bg: #3b1520;
+    --off: #94a3b8;
+    --off-bg: #1e2530;
+    --accent: #60a5fa;
+    --accent-bg: #1a2740;
+    --temp: #fb923c;
+    --hum: #22d3ee;
+    --cooling: #22d3ee;
+    --maintenance: #fbbf24;
+    --security: #c084fc;
+    --shadow: 0 1px 3px rgba(0, 0, 0, .3);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, .4);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0f14;
+  --surface: #151a22;
+  --surface-2: #1c2330;
+  --border: #2a3444;
+  --text: #e8eef6;
+  --muted: #8b9aab;
+  --ok: #34d399;
+  --ok-bg: #0d2e22;
+  --crit: #fb7185;
+  --crit-bg: #3b1520;
+  --off: #94a3b8;
+  --off-bg: #1e2530;
+  --accent: #60a5fa;
+  --accent-bg: #1a2740;
+  --temp: #fb923c;
+  --hum: #22d3ee;
+  --cooling: #22d3ee;
+  --maintenance: #fbbf24;
+  --security: #c084fc;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, .4);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Header ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 0 28px;
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: var(--shadow);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #7c3aed);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.brand-icon svg { width: 20px; height: 20px; fill: #fff; }
+header h1 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+header h1 small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.head-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 6px 12px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--off);
+  flex-shrink: 0;
+  transition: background .3s, box-shadow .3s;
+}
+.dot.on {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-bg);
+  animation: pulse-ok 2.5s ease-in-out infinite;
+}
+.dot.err {
+  background: var(--crit);
+  box-shadow: 0 0 0 3px var(--crit-bg);
+}
+@keyframes pulse-ok {
+  0%, 100% { box-shadow: 0 0 0 3px var(--ok-bg); }
+  50% { box-shadow: 0 0 0 5px var(--ok-bg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot.on { animation: none; }
+}
+button.theme {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .15s, border-color .15s;
+  padding: 0;
+}
+button.theme:hover {
+  background: var(--border);
+}
+button.theme svg { width: 18px; height: 18px; }
+button.theme .icon-sun { display: none; }
+:root[data-theme="dark"] button.theme .icon-moon { display: none; }
+:root[data-theme="dark"] button.theme .icon-sun { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) button.theme .icon-moon { display: none; }
+  :root:not([data-theme="light"]) button.theme .icon-sun { display: block; }
+}
+
+/* ── Main ── */
+main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 28px 56px;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--muted);
+  margin: 32px 0 14px;
+  font-weight: 650;
+}
+.section-title:first-of-type { margin-top: 8px; }
+.section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── KPIs ── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow .2s, transform .2s;
+}
+.kpi:hover {
+  box-shadow: var(--shadow-md);
+}
+.kpi.alert-kpi {
+  border-color: color-mix(in srgb, var(--crit) 40%, var(--border));
+}
+.kpi .kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.kpi .label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.kpi .kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  background: var(--surface-2);
+}
+.kpi .kpi-icon.ok { background: var(--ok-bg); color: var(--ok); }
+.kpi .kpi-icon.crit { background: var(--crit-bg); color: var(--crit); }
+.kpi .kpi-icon.accent { background: var(--accent-bg); color: var(--accent); }
+.kpi .value {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.kpi .value.crit { color: var(--crit); }
+.kpi .sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* ── Sensor cards ── */
+.sensors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  transition: box-shadow .2s, border-color .2s, opacity .3s;
+}
+.card:hover { box-shadow: var(--shadow-md); }
+.card.critical {
+  border-color: var(--crit);
+  box-shadow: 0 0 0 3px var(--crit-bg), var(--shadow);
+}
+.card.offline { opacity: .55; }
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+.sid {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.badge.NORMAL { background: var(--ok-bg); color: var(--ok); }
+.badge.CRITIQUE { background: var(--crit-bg); color: var(--crit); }
+.badge.OFFLINE { background: var(--off-bg); color: var(--off); }
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0 6px;
+}
+.metric .m-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.metric .m-label .dot-c {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.metric .m-label .dot-c.temp { background: var(--temp); }
+.metric .m-label .dot-c.hum { background: var(--hum); }
+.metric .m-value {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.metric .m-value.hot { color: var(--crit); }
+.metric .m-value small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+svg.spark {
+  width: 100%;
+  height: 42px;
+  display: block;
+  margin-top: 4px;
+}
+.seen {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.seen::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: .5;
+}
+.empty {
+  color: var(--muted);
+  padding: 28px 20px;
+  background: var(--surface);
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  font-size: 14px;
+}
+.legend {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend-icon {
+  flex-shrink: 0;
+  opacity: .6;
+}
+
+/* ── Subsystems ── */
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+.sub-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid transparent;
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+.sub-card.COOLING { border-top-color: var(--cooling); }
+.sub-card.MAINTENANCE { border-top-color: var(--maintenance); }
+.sub-card.SECURITY { border-top-color: var(--security); }
+.sub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sub-head b {
+  font-size: 15px;
+  font-weight: 650;
+}
+.sub-count {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+.sub-rule {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 10px;
+}
+ul.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ul.log li {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+ul.log li:first-child { border-top: 0; }
+ul.log .t {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 12px;
+}
+ul.log .empty-li {
+  color: var(--muted);
+  font-style: italic;
+  border-top: 0;
+  padding: 4px 0;
+}
+
+/* ── Alerts table ── */
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  box-shadow: var(--shadow);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 520px;
+}
+th, td {
+  text-align: left;
+  padding: 11px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  border-top: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  background: var(--surface-2);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+td.crit {
+  color: var(--crit);
+  font-weight: 650;
+}
+tbody tr {
+  transition: background .15s;
+}
+tbody tr:hover {
+  background: var(--surface-2);
+}
+.empty-row td {
+  color: var(--muted);
+  text-align: center;
+  padding: 24px 16px;
+  font-style: italic;
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  header { padding: 0 16px; height: auto; min-height: var(--header-h); padding-top: 10px; padding-bottom: 10px; }
+  main { padding: 16px 16px 40px; }
+  .kpi .value { font-size: 24px; }
+  .metric .m-value { font-size: 20px; }
+  .sensors { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+    </div>
+    <h1>IoT Monitoring <small>Supervision en temps réel des capteurs, alertes et interventions</small></h1>
+  </div>
+  <div class="head-right">
+    <span class="conn"><span class="dot" id="dot"></span><span id="connText">Connexion…</span></span>
+    <button class="theme" id="themeBtn" type="button" title="Basculer le thème" aria-label="Basculer le thème">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="section-title">Capteurs</div>
+  <div class="sensors" id="sensors"><div class="empty">En attente de mesures… Démarre la Gateway et les capteurs.</div></div>
+  <div class="legend" id="legend"></div>
+
+  <div class="section-title">Sous-systèmes d’intervention</div>
+  <div class="cols" id="subsystems"></div>
+
+  <div class="section-title">Dernières alertes critiques</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Heure</th><th>Capteur</th><th>Type</th><th>Température</th><th>Humidité</th></tr></thead>
+      <tbody id="alerts"><tr class="empty-row"><td colspan="5">Aucune alerte pour le moment.</td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+(function () {
+  var OFFLINE_MS = 15000;
+  var state = null, offset = 0;
+  var KIND = { TEMPERATURE: 'Température', HUMIDITY: 'Humidité', TEMP_HUMIDITY: 'Température + humidité' };
+  var SUBS = [
+    { key: 'COOLING', label: 'Refroidissement', rule: 'Température > seuil critique', icon: '❄' },
+    { key: 'MAINTENANCE', label: 'Maintenance', rule: 'Humidité > seuil critique', icon: '🔧' },
+    { key: 'SECURITY', label: 'Sécurité', rule: 'Risque incendie (température très élevée)', icon: '🛡' }
+  ];
+  var KPI_ICONS = {
+    online: '📡',
+    readings: '📊',
+    alerts: '⚠',
+    interventions: '⚡'
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function hhmmss(ts) {
+    var d = new Date(ts);
+    return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return String(n).padStart(2, '0'); }).join(':');
+  }
+  function ago(ms) {
+    var s = Math.max(0, Math.round(ms / 1000));
+    return s < 60 ? 'il y a ' + s + ' s' : 'il y a ' + Math.floor(s / 60) + ' min';
+  }
+  function serverNow() { return Date.now() + offset; }
+
+  function spark(points, color, threshold) {
+    var W = 200, H = 42, P = 3;
+    if (points.length < 2) return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '"></svg>';
+    var min = Math.min.apply(null, points), max = Math.max.apply(null, points);
+    if (threshold != null) { min = Math.min(min, threshold); max = Math.max(max, threshold); }
+    if (max - min < 5) { max += 2.5; min -= 2.5; }
+    function y(v) { return P + (H - 2 * P) * (1 - (v - min) / (max - min)); }
+    var step = (W - 2 * P) / (points.length - 1);
+    var d = points.map(function (v, i) { return (i ? 'L' : 'M') + (P + i * step).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' ');
+    var area = d + ' L' + (P + (points.length - 1) * step).toFixed(1) + ' ' + (H - P) + ' L' + P + ' ' + (H - P) + ' Z';
+    var line = threshold != null
+      ? '<line x1="0" x2="' + W + '" y1="' + y(threshold).toFixed(1) + '" y2="' + y(threshold).toFixed(1) +
+        '" stroke="var(--crit)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>' : '';
+    return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      '<defs><linearGradient id="g' + color.replace(/[^a-z]/gi, '') + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + color + '" stop-opacity=".18"/>' +
+      '<stop offset="100%" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +
+      line +
+      '<path d="' + area + '" fill="url(#g' + color.replace(/[^a-z]/gi, '') + ')"/>' +
+      '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+
+  function render() {
+    if (!state) return;
+    var now = serverNow();
+    var th = state.thresholds;
+
+    var online = 0;
+    state.sensors.forEach(function (s) { if (now - s.receivedAt <= OFFLINE_MS) online++; });
+    document.getElementById('kpis').innerHTML =
+      kpi('Capteurs en ligne', online + ' / ' + state.sensors.length, 'actifs sur les 15 dernières secondes', false, 'online') +
+      kpi('Mesures reçues', state.counts.readings, 'depuis le démarrage du serveur web', false, 'readings') +
+      kpi('Alertes critiques', state.counts.alerts, 'publiées sur iot.alerts', state.counts.alerts > 0, 'alerts') +
+      kpi('Interventions demandées', state.counts.interventions, 'envoyées aux sous-systèmes', false, 'interventions');
+
+    var box = document.getElementById('sensors');
+    if (!state.sensors.length) {
+      box.innerHTML = '<div class="empty">En attente de mesures… Démarre la Gateway et les capteurs.</div>';
+    } else {
+      box.innerHTML = state.sensors.map(function (s) {
+        var off = now - s.receivedAt > OFFLINE_MS;
+        var crit = s.state === 'CRITIQUE';
+        var label = off ? 'OFFLINE' : s.state;
+        var text = off ? 'Hors ligne' : s.state;
+        return '<div class="card ' + (crit && !off ? 'critical ' : '') + (off ? 'offline' : '') + '">' +
+          '<div class="card-top"><span class="sid">' + esc(s.id) + '</span><span class="badge ' + label + '">' + text + '</span></div>' +
+          '<div class="metrics">' +
+            '<div class="metric"><div class="m-label"><span class="dot-c temp"></span>Température</div><div class="m-value ' + (s.temperature > th.temp ? 'hot' : '') + '">' + s.temperature.toFixed(1) + '<small> °C</small></div>' +
+              spark(s.history.map(function (h) { return h[0]; }), 'var(--temp)', th.temp) + '</div>' +
+            '<div class="metric"><div class="m-label"><span class="dot-c hum"></span>Humidité</div><div class="m-value ' + (s.humidity > th.humidity ? 'hot' : '') + '">' + s.humidity.toFixed(1) + '<small> %</small></div>' +
+              spark(s.history.map(function (h) { return h[1]; }), 'var(--hum)', th.humidity) + '</div>' +
+          '</div>' +
+          '<div class="seen">Dernière mesure ' + ago(now - s.receivedAt) + '</div></div>';
+      }).join('');
+    }
+    document.getElementById('legend').innerHTML =
+      '<span class="legend-icon" aria-hidden="true">ℹ</span>' +
+      'Ligne pointillée = seuil critique (température <b>' + th.temp + ' °C</b>, humidité <b>' + th.humidity + ' %</b>). Risque incendie au-delà de <b>' + th.fire + ' °C</b>.';
+
+    document.getElementById('subsystems').innerHTML = SUBS.map(function (sub) {
+      var items = state.interventions.filter(function (i) { return i.subsystem === sub.key; });
+      var li = items.slice(0, 5).map(function (i) {
+        return '<li><span>' + esc(i.sensorId) + ' — ' + esc(KIND[i.kind] || i.kind) + ' (' + i.temperature.toFixed(1) + ' °C, ' + i.humidity.toFixed(1) + ' %)</span><span class="t">' + hhmmss(i.timestamp) + '</span></li>';
+      }).join('') || '<li class="empty-li">Aucune intervention.</li>';
+      return '<div class="sub-card ' + sub.key + '"><div class="sub-head"><b>' + sub.icon + ' ' + sub.label + '</b><span class="sub-count">' + items.length + '</span></div>' +
+        '<div class="sub-rule">' + sub.rule + '</div><ul class="log">' + li + '</ul></div>';
+    }).join('');
+
+    document.getElementById('alerts').innerHTML = state.alerts.length
+      ? state.alerts.slice(0, 15).map(function (a) {
+          return '<tr><td>' + hhmmss(a.timestamp) + '</td><td><b>' + esc(a.sensorId) + '</b></td><td>' + esc(KIND[a.kind] || a.kind) + '</td>' +
+            '<td class="' + (a.temperature > th.temp ? 'crit' : '') + '">' + a.temperature.toFixed(1) + ' °C</td>' +
+            '<td class="' + (a.humidity > th.humidity ? 'crit' : '') + '">' + a.humidity.toFixed(1) + ' %</td></tr>';
+        }).join('')
+      : '<tr class="empty-row"><td colspan="5">Aucune alerte pour le moment.</td></tr>';
+  }
+
+  function kpi(label, value, sub, crit, iconKey) {
+    var iconClass = crit ? 'crit' : (iconKey === 'online' ? 'ok' : 'accent');
+    return '<div class="kpi' + (crit ? ' alert-kpi' : '') + '">' +
+      '<div class="kpi-top"><div class="label">' + label + '</div><div class="kpi-icon ' + iconClass + '">' + (KPI_ICONS[iconKey] || '') + '</div></div>' +
+      '<div class="value ' + (crit ? 'crit' : '') + '">' + value + '</div>' +
+      '<div class="sub">' + sub + '</div></div>';
+  }
+
+  function setConn(ok) {
+    document.getElementById('dot').className = 'dot ' + (ok ? 'on' : 'err');
+    document.getElementById('connText').textContent = ok ? 'Connecté au serveur' : 'Connexion perdue — nouvelle tentative…';
+  }
+
+  var es = new EventSource('/events');
+  es.onopen = function () { setConn(true); };
+  es.onerror = function () { setConn(false); };
+  es.onmessage = function (e) {
+    state = JSON.parse(e.data);
+    offset = state.now - Date.now();
+    render();
+  };
+  setInterval(render, 2000);
+
+  // thème clair / sombre
+  var root = document.documentElement;
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') === 'dark' ||
+      (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-theme', dark ? 'light' : 'dark');
+  });
+  render();
+})();
+</script>
+</body>
+</html>
